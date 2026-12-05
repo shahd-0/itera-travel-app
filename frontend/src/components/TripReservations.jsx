@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { formatRange } from '../utils/dates.js'
 
 const reservedOn = (iso) =>
@@ -24,12 +24,20 @@ function Chevron() {
   )
 }
 
-// One published trip. Starts closed and opens to the "Who reserved" table.
-// On phones the table turns into one labeled card per traveler (see Dashboard.css).
-export default function TripReservations({ trip }) {
+export default function TripReservations({ trip, reservationId, navigationKey }) {
   const [open, setOpen] = useState(false)
+  const rowRef = useRef(null)
   const panelId = `who-reserved-${trip.id}`
   const count = trip.reservations.length
+  const hasBooking = trip.reservations.some((r) => String(r.id) === reservationId)
+
+  useEffect(() => {
+    if (hasBooking) setOpen(true)
+  }, [hasBooking, reservationId, navigationKey])
+
+  useEffect(() => {
+    if (open && hasBooking) rowRef.current?.focus()
+  }, [open, hasBooking, reservationId, navigationKey])
 
   return (
     <li className="od-trip">
@@ -46,7 +54,11 @@ export default function TripReservations({ trip }) {
           </p>
           <p className="od-spots">
             <span className="od-bar" aria-hidden="true">
-              <span style={{ width: `${(trip.spots_reserved / trip.total_spots) * 100}%` }} />
+              <span
+                style={{
+                  width: `${trip.total_spots > 0 ? (trip.spots_reserved / trip.total_spots) * 100 : 0}%`,
+                }}
+              />
             </span>
             {trip.spots_reserved} of {trip.total_spots} spots reserved
           </p>
@@ -57,7 +69,7 @@ export default function TripReservations({ trip }) {
           className="od-toggle"
           aria-expanded={open}
           aria-controls={panelId}
-          onClick={() => setOpen((o) => !o)}
+          onClick={() => setOpen((previous) => !previous)}
         >
           Who reserved ({count})
           {/* the trip title makes each button's name unique for screen readers */}
@@ -84,8 +96,12 @@ export default function TripReservations({ trip }) {
             </thead>
             <tbody>
               {trip.reservations.map((r) => (
-                <tr key={r.id}>
-                  <th scope="row" data-label="Traveler">
+<tr
+  key={r.id}
+  ref={String(r.id) === reservationId ? rowRef : undefined}
+  tabIndex={String(r.id) === reservationId ? -1 : undefined}
+>                  
+<th scope="row" data-label="Traveler">
                     <strong>{r.name}</strong>
                     <a href={`mailto:${r.email}`}>
                       <span className="visually-hidden">Email </span>
@@ -102,9 +118,7 @@ export default function TripReservations({ trip }) {
                   <td data-label="Needs">
                     {r.needs.length ? (
                       <ul className="od-needs">
-                        {r.needs.map((n) => (
-                          <li key={n}>{n}</li>
-                        ))}
+                        {r.needs.map((need) => <li key={need}>{need}</li>)}
                       </ul>
                     ) : (
                       <span className="od-muted">None listed</span>

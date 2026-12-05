@@ -1,8 +1,9 @@
 ﻿import LogoutButton from './LogoutButton.jsx'
-import { Link, NavLink, useNavigate } from 'react-router-dom'
+import { NavLink, useNavigate } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext.jsx'
 import logo from '../assets/itera-logo.png'
 import { DashboardIcon, PenIcon, SearchIcon, FileIcon, PanelIcon } from './Icons.jsx'
+import NotificationBell from './NotificationBell.jsx'
 
 const initials = (name = '') =>
   name
@@ -13,12 +14,22 @@ const initials = (name = '') =>
     .join('')
 
 // Pages that don't exist yet look like the others but aren't links
-function NavItem({ to, icon: Icon, children }) {
+function NavItem({ to, icon: Icon, onClick, active, children }) {
   return (
     <li>
-      {to ? (
-        // NavLink adds aria-current="page" to the page you're on.
-        // aria-label keeps the name when the sidebar is collapsed and the text is hidden.
+      {onClick ? (
+        <button
+          type="button"
+          className={'side-link side-btn' + (active ? ' active' : '')}
+          onClick={onClick}
+          title={children}
+          aria-label={children}
+          aria-expanded={active}
+        >
+          <Icon />
+          <span className="side-text">{children}</span>
+        </button>
+      ) : to ? (
         <NavLink to={to} className="side-link" title={children} aria-label={children}>
           <Icon />
           <span className="side-text">{children}</span>
@@ -33,7 +44,7 @@ function NavItem({ to, icon: Icon, children }) {
   )
 }
 
-export default function OrganizerSidebar({ drafts, open, onToggle }) {
+export default function OrganizerSidebar({ drafts, open, onToggle, onSearch, searching }) {
   const { user, logout } = useAuth()
   const navigate = useNavigate()
 
@@ -52,6 +63,7 @@ export default function OrganizerSidebar({ drafts, open, onToggle }) {
           <img src={logo} alt="" className="org-logo" />
           <span className="org-wordmark side-text">Itera</span>
         </div>
+        <NotificationBell key={user?.id} />
         <button
           type="button"
           className="icon-btn"
@@ -79,7 +91,7 @@ export default function OrganizerSidebar({ drafts, open, onToggle }) {
 
         <ul className="side-list">
           <NavItem to="/organizer/new" icon={PenIcon}>New draft</NavItem>
-          <NavItem icon={SearchIcon}>Search</NavItem>
+              <NavItem icon={SearchIcon} onClick={onSearch} active={searching}>Search</NavItem>
           <NavItem to="/organizer/drafts" icon={FileIcon}>My drafts</NavItem>
         </ul>
 
@@ -91,9 +103,9 @@ export default function OrganizerSidebar({ drafts, open, onToggle }) {
             <ul className="side-list" aria-labelledby="chats-heading">
               {drafts.map((d) => (
                 <li key={d.id}>
-                  <Link to={`/organizer/drafts/${d.id}`} className="chat-item" title={d.prompt}>
+                  <NavLink to={`/organizer/drafts/${d.id}`} className="chat-item" title={d.prompt}>
                     {d.title}
-                  </Link>
+                  </NavLink>
                 </li>
               ))}
             </ul>

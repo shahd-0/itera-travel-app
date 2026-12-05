@@ -4,6 +4,7 @@ import ProtectedRoute from './components/ProtectedRoute.jsx'
 import Login from './pages/Login.jsx'
 import Register from './pages/Register.jsx'
 import AccessibilityProfile from './pages/AccessibilityProfile.jsx'
+import DraftChat from './pages/organizer/DraftChat.jsx'
 import Home from './pages/Home.jsx'
 import TripDetails from './pages/TripDetails.jsx'
 import TravelerDashboard from './pages/TravelerDashboard.jsx'
@@ -48,6 +49,11 @@ function AppRoutes() {
         path="/organizer/new"
         element={<ProtectedRoute role="organizer"><NewDraft /></ProtectedRoute>}
       />
+      <Route
+        path="/organizer/drafts/:id"
+        element={<ProtectedRoute role="organizer"><DraftChat /></ProtectedRoute>}
+      />
+
       <Route
         path="/organizer/dashboard"
         element={<ProtectedRoute role="organizer"><OrganizerDashboard /></ProtectedRoute>}

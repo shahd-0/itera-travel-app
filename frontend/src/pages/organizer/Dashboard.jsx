@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
+import { useLocation } from 'react-router-dom'
 import OrganizerLayout from '../../components/OrganizerLayout.jsx'
 import AgencyProfile from '../../components/AgencyProfile.jsx'
 import TripReservations from '../../components/TripReservations.jsx'
@@ -13,6 +14,9 @@ export default function OrganizerDashboard() {
   const { user, updateUser } = useAuth()
   const firstName = user?.name?.split(' ')[0] || 'there'
 
+  const location = useLocation()
+  const reservationId = new URLSearchParams(location.search).get('reservation')
+
   const [data, setData] = useState(null)
   const [agency, setAgency] = useState(null)
   const [drafts, setDrafts] = useState([])
@@ -21,20 +25,42 @@ export default function OrganizerDashboard() {
   const clearToast = useCallback(() => setToast(''), [])
 
   useEffect(() => {
-    Promise.all([getDashboard(), getAgency(), getDrafts()]).then(([dash, me, dr]) => {
-      if (!dash.ok || !me.ok) {
-        setError(dash.error || me.error || "Your dashboard couldn't load. Try again.")
-        return
+    let active = true
+
+    async function loadDashboard() {
+      setError('')
+
+      try {
+        const [dash, me, dr] = await Promise.all([
+          getDashboard(),
+          getAgency(),
+          getDrafts(),
+        ])
+
+        if (!active) return
+
+        if (!dash.ok || !me.ok) {
+          setError(dash.error || me.error || "Your dashboard couldn't load. Try again.")
+          return
+        }
+
+        setData(dash.data)
+        setAgency(me.data)
+        if (dr.ok) setDrafts(dr.data.drafts)
+      } catch {
+        if (active) setError("Your dashboard couldn't load. Try again.")
       }
-      setData(dash.data)
-      setAgency(me.data)
-      if (dr.ok) setDrafts(dr.data.drafts)
-    })
-  }, [])
+    }
+
+    loadDashboard()
+
+    return () => {
+      active = false
+    }
+  }, [location.key])
 
   function handleSaved(saved) {
     setAgency(saved)
-    // the sidebar reads the agency name and contact name from the logged-in user
     updateUser({
       name: saved.contactName,
       email: saved.email,
@@ -59,8 +85,13 @@ export default function OrganizerDashboard() {
           <p>Welcome back, {firstName}. Here's how your published trips are doing.</p>
         </header>
 
-        {error && <p className="od-error" role="alert">{error}</p>}
-        {!error && !data && <p className="od-muted">Loading your dashboard…</p>}
+        {error && (
+          <p className="od-error" role="alert">{error}</p>
+        )}
+
+        {!error && !data && (
+          <p className="od-muted" aria-live="polite">Loading your dashboard…</p>
+        )}
 
         {data && agency && (
           <>
@@ -82,6 +113,7 @@ export default function OrganizerDashboard() {
             <div className="od-grid">
               <section className="od-card" aria-labelledby="trips-heading">
                 <h2 id="trips-heading">My trips</h2>
+
                 {data.trips.length === 0 ? (
                   <p className="od-muted">
                     You haven't published a trip yet. Trips you publish from a draft show up here.
@@ -89,7 +121,12 @@ export default function OrganizerDashboard() {
                 ) : (
                   <ul className="od-trips">
                     {data.trips.map((trip) => (
-                      <TripReservations key={trip.id} trip={trip} />
+                      <TripReservations
+                        key={trip.id}
+                        trip={trip}
+                        reservationId={reservationId}
+                        navigationKey={location.key}
+                      />
                     ))}
                   </ul>
                 )}
